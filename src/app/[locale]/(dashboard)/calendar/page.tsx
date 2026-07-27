@@ -26,6 +26,10 @@ async function CalendarPageContent() {
     getCalendarActor(),
   ]);
 
+  const authEnabled = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
+
   return (
     <MarketingCalendar
       initialCampaigns={campaigns}
@@ -33,6 +37,7 @@ async function CalendarPageContent() {
       initialRequests={requests}
       userRole={actor.role}
       userName={actor.fullName}
+      authEnabled={authEnabled}
     />
   );
 }

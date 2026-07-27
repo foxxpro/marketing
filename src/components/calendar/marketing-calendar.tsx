@@ -4,7 +4,9 @@
 // Main interactive calendar component — client-side orchestrator
 
 import { useState, useCallback, useTransition } from 'react';
-import { Plus, CalendarDays, RefreshCcw, Loader2, ShieldCheck, UserCheck, Users, CalendarRange, Search, LayoutList } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { Plus, CalendarDays, RefreshCcw, Loader2, ShieldCheck, UserCheck, Users, CalendarRange, Search, LayoutList, LogOut } from 'lucide-react';
+import { signOut } from '@/actions/auth';
 import type { CalendarEvent } from '@/domain/calendar/entities/calendar-event';
 import type { CalendarCampaign } from '@/domain/calendar/entities/calendar-campaign';
 import type { ChangeRequest } from '@/domain/calendar/entities/change-request';
@@ -28,6 +30,7 @@ interface Props {
   initialRequests: ChangeRequest[];
   userRole: CalendarRole;
   userName: string;
+  authEnabled?: boolean;
 }
 
 const MONTHS = getCalendarMonths(); // 24 months: Jan 2026 → Dec 2027
@@ -54,7 +57,10 @@ export function MarketingCalendar({
   initialRequests,
   userRole: defaultRole,
   userName: defaultName,
+  authEnabled = false,
 }: Props) {
+  const params = useParams();
+  const locale = (params?.locale as string) || 'ar';
   const [currentRole, setCurrentRole] = useState<CalendarRole>(defaultRole || 'admin');
   const [campaigns, setCampaigns] = useState<CalendarCampaign[]>(initialCampaigns);
   const [events, setEvents] = useState<CalendarEvent[]>(initialEvents);
@@ -196,6 +202,20 @@ export function MarketingCalendar({
                 <RefreshCcw className="size-4" />
               )}
             </button>
+
+            {/* Sign out (only when real auth is enabled) */}
+            {authEnabled && (
+              <form action={signOut.bind(null, locale)}>
+                <button
+                  type="submit"
+                  className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
+                  title="تسجيل الخروج"
+                >
+                  <LogOut className="size-4" />
+                  <span className="hidden sm:inline">خروج</span>
+                </button>
+              </form>
+            )}
 
             {/* Admin Management Actions */}
             {isAdmin && (
