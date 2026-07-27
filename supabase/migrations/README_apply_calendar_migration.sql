@@ -1,0 +1,12 @@
+-- ============================================================
+-- سكريبت تطبيق Migration يدوياً عبر Supabase SQL Editor
+-- Apply this in: Supabase Dashboard → SQL Editor → New Query
+-- ============================================================
+-- انسخ ملف migration الكامل من:
+-- supabase/migrations/20260727000001_marketing_calendar_schema.sql
+-- والصقه في Supabase SQL Editor ثم اضغط Run
+
+-- بديل: استخدام Supabase CLI
+-- supabase login
+-- supabase link --project-ref YOUR_PROJECT_REF
+-- supabase db push

@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AlMorshedy Marketing ERP (AME) — Marketing Packages Module
 
-## Getting Started
+Enterprise marketing-packages module built with Next.js 15 (App Router), React 19,
+TypeScript, Tailwind + shadcn/ui, Supabase, and next-intl. Bilingual Arabic (RTL) /
+English (LTR) throughout, with no hardcoded UI text.
 
-First, run the development server:
+## Core domain concept
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Packages are **templates**, not fixed products. A campaign is created by deep-cloning a
+template so the original is never mutated. Every quantity, cost, and price is editable and
+every financial value recalculates automatically. Assets can be distributed across branches
+with remaining-quantity validation.
+
+## Architecture (Clean Architecture / DDD)
+
+```
+src/
+  domain/marketing-packages/         entities, value objects, pricing-calculator (pure, tested)
+  application/marketing-packages/    use-cases (Zod-validated) + repository ports
+  infrastructure/marketing-packages/ Supabase + in-memory repository adapters, mappers, factory
+  actions/marketing-packages/        Server Actions: role checks + audit-log writes
+  app/[locale]/(dashboard)/...       routes (RTL/LTR)
+  components/marketing-packages/     catalog + template UI
+  i18n/, messages/{en,ar}.json       next-intl
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The pricing engine (`domain/.../services/pricing-calculator.ts`) is the single source of
+truth. It runs client-side for live recalculation, server-side on save, and is mirrored by
+Postgres generated columns in the migrations so exports/reports never drift.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Running
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+cp .env.example .env.local   # optional — leave Supabase vars blank for the in-memory dev store
+npm run dev                  # http://localhost:3000  -> redirects to /en/marketing-packages
+```
 
-## Learn More
+With no Supabase env vars set, the app runs against a seeded in-memory store (24 catalog
+assets, 3 branches, admin dev actor) so the whole module works end-to-end without a database.
 
-To learn more about Next.js, take a look at the following resources:
+### Using a real Supabase project
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
+2. Apply migrations: `supabase db push` (or `supabase start` for a local stack).
+3. `supabase/seed.sql` seeds branches + the master assets catalog.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Roles live in `profiles.role` (`admin` | `sales_manager` | `sales_rep`). RLS restricts
+template/catalog writes to admin/manager; cost-field edits are enforced again by trigger.
 
-## Deploy on Vercel
+## Quality gates
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm test        # domain unit tests (spec worked examples: bags, receipts, branch math)
+npm run lint
+npm run build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Implemented in this pass
+
+- Master Assets Catalog: full CRUD, search/filter/sort, bilingual
+- Package Templates: list (search/filter/sort/CSV export/print/duplicate) + tabbed editor
+- Package Items: dynamic table with live per-row + package-total recalculation
+- Branch Distribution: per-item allocation with remaining/over-allocation validation
+- Server Actions with role checks + audit logging; deep-clone duplication
+
+## Designed-for, not yet built (next passes)
+
+Campaign creation from templates, standalone (non-package) sales, realtime dashboard/KPIs,
+audit-log viewer UI, PDF print layouts. Schema tables for campaigns and audit logs already
+exist in the migrations.
