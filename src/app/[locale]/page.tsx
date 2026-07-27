@@ -7,5 +7,5 @@ export default async function Home({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  redirect({ href: "/dashboard", locale: locale as (typeof routing.locales)[number] });
+  redirect({ href: "/calendar-app", locale: locale as (typeof routing.locales)[number] });
 }
